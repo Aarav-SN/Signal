@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIGNAL</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=JetBrains+Mono:wght@300;400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#060810;--s1:#0A0C18;--s2:#0F1220;--s3:#141828;--border:#1E2438;--border2:#252D45;--border3:#2E3850;--text:#EDF0FF;--sub:#8892B8;--faint:#3A4268;--gold:#D4A843;--goldbg:rgba(212,168,67,0.1);--red:#FF4560;--redbg:rgba(255,69,96,0.12);--green:#2ECC8F;--greenbg:rgba(46,204,143,0.1);--amber:#F59E0B;--amberbg:rgba(245,158,11,0.12);--blue:#4F8EF7;--bluebg:rgba(79,142,247,0.12);--teal:#2DD4BF;--tealbg:rgba(45,212,191,0.1)}
+body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;font-size:14px;min-height:100vh}
+::-webkit-scrollbar{width:3px;height:3px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.topbar{height:52px;background:var(--s1);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:200}
+.logo{font-family:'DM Serif Display',serif;font-size:20px;color:var(--gold);display:flex;align-items:center;gap:8px}
+.logo-pulse{width:7px;height:7px;border-radius:50%;background:var(--gold);animation:pulse 2s infinite;flex-shrink:0}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+.nav-tabs{display:flex;gap:2px;background:var(--bg);padding:3px;border-radius:8px}
+.nav-tab{padding:5px 14px;border:none;background:transparent;color:var(--sub);cursor:pointer;font-size:11px;font-family:'JetBrains Mono',monospace;letter-spacing:.05em;text-transform:uppercase;border-radius:5px;transition:all .15s}
+.nav-tab.active{background:var(--s3);color:var(--text)}
+.topbar-right{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--faint);letter-spacing:.08em}
+.view{display:none}.view.active{display:flex;flex-direction:column}
+.filter-bar{background:var(--s1);border-bottom:1px solid var(--border);padding:10px 24px;display:flex;align-items:center;gap:12px}
+.filter-group{display:flex;gap:2px;background:var(--bg);padding:2px;border-radius:6px}
+.filter-btn{padding:4px 12px;border:none;background:transparent;color:var(--sub);cursor:pointer;font-size:11px;font-family:'JetBrains Mono',monospace;border-radius:4px;transition:all .15s}
+.filter-btn.active{background:var(--s3);color:var(--text)}
+.filter-sep{width:1px;height:20px;background:var(--border2)}
+.filter-lbl{font-size:10px;color:var(--faint);font-family:'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase}
+.filter-select{background:var(--s2);border:1px solid var(--border2);color:var(--sub);padding:4px 10px;border-radius:5px;font-size:11px;font-family:'JetBrains Mono',monospace;outline:none}
+.badge{font-family:'JetBrains Mono',monospace;font-size:9px;padding:3px 7px;border-radius:4px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;display:inline-block}
+.b-pending{background:var(--amberbg);color:var(--amber)}.b-inprog{background:var(--bluebg);color:var(--blue)}.b-wrres{background:rgba(212,168,67,.15);color:var(--gold)}.b-sentprod{background:var(--tealbg);color:var(--teal)}.b-resolved{background:var(--greenbg);color:var(--green)}.b-critical{background:var(--redbg);color:var(--red)}.b-high{background:var(--amberbg);color:var(--amber)}.b-medium{background:var(--bluebg);color:var(--blue)}.b-pgc{background:var(--goldbg);color:var(--gold)}.b-ugc{background:var(--bluebg);color:var(--blue)}.b-ai{background:var(--tealbg);color:var(--teal)}
+.slabel{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--sub);letter-spacing:.15em;text-transform:uppercase;margin-bottom:12px}
+.exec-body{padding:24px;display:flex;flex-direction:column;gap:24px}
+.kpi-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border-bottom:1px solid var(--border)}
+.kpi-cell{background:var(--s1);padding:16px 24px}
+.kpi-val{font-family:'DM Serif Display',serif;font-size:36px;line-height:1;margin-bottom:4px}
+.kpi-label{font-size:10px;color:var(--sub);font-family:'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase}
+.kpi-sub{font-size:11px;margin-top:4px;font-family:'JetBrains Mono',monospace}
+.quadrant-wrap{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:20px}
+.q-dot-g{cursor:pointer}.q-dot-g:hover circle{filter:brightness(1.3)}
+.q-tip{position:fixed;background:var(--s3);border:1px solid var(--border2);border-radius:8px;padding:10px 14px;font-family:'JetBrains Mono',monospace;font-size:11px;pointer-events:none;z-index:300;min-width:160px;display:none}
+.qt-title{font-size:13px;font-family:'Outfit',sans-serif;font-weight:600;margin-bottom:6px;color:var(--text)}
+.qt-row{display:flex;justify-content:space-between;gap:12px;color:var(--sub);margin-top:3px}
+.exec-bottom{display:grid;grid-template-columns:1fr 400px;gap:20px}
+.t10-wrap{background:var(--s1);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.t10-head{display:grid;grid-template-columns:28px 1fr 60px 60px 90px;padding:8px 16px;border-bottom:1px solid var(--border);background:var(--s2);gap:4px}
+.t10-col{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--sub);letter-spacing:.1em;text-transform:uppercase}
+.t10-row{display:grid;grid-template-columns:28px 1fr 60px 60px 90px;padding:10px 16px;border-bottom:1px solid var(--border);align-items:center;cursor:pointer;transition:background .12s;gap:4px}
+.t10-row:last-child{border-bottom:none}.t10-row:hover{background:var(--s2)}
+.t10-rank{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--faint)}
+.t10-title{font-size:12px;font-weight:500}.t10-sub{font-size:10px;color:var(--sub);font-family:'JetBrains Mono',monospace;margin-top:1px}
+.t10-num{font-family:'JetBrains Mono',monospace;font-size:13px;text-align:center}
+.u-bg{height:3px;background:var(--border2);border-radius:2px;margin-top:4px}.u-fill{height:3px;border-radius:2px}
+.lift-cards{display:flex;flex-direction:column;gap:10px}
+.lift-card{background:var(--s1);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+.lift-rank{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--gold);letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}
+.lift-show{font-size:13px;font-weight:600;margin-bottom:2px}.lift-ep{font-size:11px;color:var(--sub);font-family:'JetBrains Mono',monospace;margin-bottom:10px}
+.lift-nums{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.lift-before{font-family:'JetBrains Mono',monospace;font-size:18px;color:var(--red)}.lift-after{font-family:'JetBrains Mono',monospace;font-size:18px;color:var(--green)}.lift-arrow{color:var(--sub)}
+.lift-delta{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--green);background:var(--greenbg);padding:2px 8px;border-radius:4px}
+.lift-meta{font-size:11px;color:var(--sub)}
+.so-layout{display:flex;flex:1;height:calc(100vh - 52px);overflow:hidden}
+.so-sb{width:210px;min-width:210px;background:var(--s1);border-right:1px solid var(--border);overflow-y:auto;flex-shrink:0}
+.so-sb-hd{padding:12px 14px;border-bottom:1px solid var(--border)}
+.so-sb-role{font-size:9px;font-family:'JetBrains Mono',monospace;color:var(--sub);letter-spacing:.12em;text-transform:uppercase;margin-bottom:3px}
+.so-sb-name{font-family:'DM Serif Display',serif;font-size:15px;color:var(--gold)}
+.so-si{padding:11px 14px;cursor:pointer;border-left:2px solid transparent;transition:all .12s;position:relative}
+.so-si.active{background:var(--s2);border-left-color:var(--gold)}.so-si:hover:not(.active){background:rgba(255,255,255,.02)}
+.so-si-name{font-size:13px;font-weight:500;margin-bottom:2px}.so-si-meta{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--sub)}
+.so-si-dot{position:absolute;right:12px;top:13px;width:7px;height:7px;border-radius:50%}
+.so-si-badges{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}
+.so-center{flex:1;overflow-y:auto;display:flex;flex-direction:column;min-width:0}
+.so-shd{padding:18px 24px 0;border-bottom:1px solid var(--border);background:var(--s1)}
+.so-shd-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px}
+.so-title{font-family:'DM Serif Display',serif;font-size:24px;margin-top:6px}
+.so-stats{display:flex;gap:20px}
+.so-sv{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:500;text-align:right}
+.so-sl{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--sub);text-transform:uppercase;letter-spacing:.08em;margin-top:2px;text-align:right}
+.ep-tabs{display:flex;border-top:1px solid var(--border)}
+.ep-tab{padding:10px 18px;border:none;background:transparent;color:var(--sub);cursor:pointer;font-size:12px;font-family:'JetBrains Mono',monospace;border-bottom:2px solid transparent;transition:all .15s;position:relative;top:1px}
+.ep-tab.active{color:var(--text);border-bottom-color:var(--gold)}.ep-tab:hover:not(.active){color:var(--text)}
+.ep-tab-dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--amber);margin-left:5px;vertical-align:middle;margin-top:-2px}
+.so-ca{padding:20px 24px;background:var(--bg)}
+.so-cc{background:var(--s1);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.so-ct{padding:16px 20px 0;display:flex;align-items:flex-start;justify-content:space-between}
+.so-ct-title{font-family:'DM Serif Display',serif;font-size:18px}.so-ct-sub{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--sub);text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+.so-hint{padding:5px 20px 0;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--faint)}
+.chart-wrap{padding:12px 16px 8px;position:relative}
+.pills-strip{padding:10px 20px;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--border);background:var(--s2)}
+.drop-pill{display:flex;align-items:center;gap:6px;padding:5px 11px;border-radius:6px;border:1px solid var(--border2);background:var(--s3);color:var(--sub);cursor:pointer;transition:all .15s;font-family:'JetBrains Mono',monospace;font-size:11px}
+.drop-pill.sel{background:var(--redbg);border-color:var(--red);color:var(--red)}.drop-pill:not(.sel):hover{border-color:var(--border3);color:var(--text)}
+.pill-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.so-det{width:340px;min-width:340px;border-left:1px solid var(--border);overflow-y:auto;background:var(--s1);display:flex;flex-direction:column;flex-shrink:0}
+.so-det-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--faint);gap:10px;font-size:12px;font-family:'JetBrains Mono',monospace}
+.so-det-hd{padding:16px 18px;border-bottom:1px solid var(--border);background:var(--s2)}
+.so-det-scene{font-family:'DM Serif Display',serif;font-size:18px;line-height:1.3;margin-bottom:8px}
+.so-det-drop{font-family:'JetBrains Mono',monospace;font-size:28px;color:var(--red);line-height:1}
+.so-det-body{padding:16px 18px;display:flex;flex-direction:column;gap:14px;flex:1}
+.det-lbl{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--sub);letter-spacing:.15em;text-transform:uppercase;margin-bottom:8px}
+.det-analysis{font-size:12.5px;color:var(--sub);line-height:1.75}
+.cmt-row{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border)}
+.cmt-row:last-child{border-bottom:none}.cmt-t{font-size:12px;flex:1;padding-right:8px}.cmt-n{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--sub);white-space:nowrap}
+.divider{height:1px;background:var(--border);margin:2px 0}
+.ass-row{display:flex;align-items:center;gap:10px}
+.av{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;flex-shrink:0}
+.av-name{font-size:13px;font-weight:600}.av-role{font-size:11px;color:var(--sub);text-transform:capitalize}
+.wn-box{background:var(--s2);border-left:2px solid var(--gold);border-radius:0 6px 6px 0;padding:10px 12px;font-size:12px;color:var(--sub);line-height:1.7}
+.wn-lbl{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--gold);letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px}
+.so-act{padding:14px 18px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px;background:var(--s2)}
+.act-hint{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--faint);line-height:1.6}
+.thread{display:flex;flex-direction:column;gap:10px}
+.tmsg{display:flex;gap:10px}.tav{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;flex-shrink:0}
+.tsender{font-size:12px;font-weight:600;margin-bottom:3px}.ttime{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--sub);margin-left:6px;font-weight:400}
+.ttext{font-size:12px;color:var(--sub);line-height:1.6}
+.btn{padding:5px 12px;border-radius:5px;border:1px solid;cursor:pointer;font-size:11px;font-family:'JetBrains Mono',monospace;letter-spacing:.04em;transition:all .15s}
+.btn-ghost{background:transparent;border-color:var(--border2);color:var(--sub);width:100%;padding:8px 0}
+.btn-ghost:hover{border-color:var(--border3);color:var(--text)}
+.btn-gold{background:var(--goldbg);border-color:var(--gold);color:var(--gold);flex:1;padding:8px 0}
+.btn-gold:hover{background:rgba(212,168,67,.2)}
+.btn-grn{background:var(--greenbg);border-color:var(--green);color:var(--green);flex:1;padding:8px 0}
+.btn-grn:hover{background:rgba(46,204,143,.2)}
+.btn-teal{background:var(--tealbg);border-color:var(--teal);color:var(--teal);width:100%;padding:8px 0}
+.btn-teal:hover{background:rgba(45,212,191,.2)}
+.btn-row{display:flex;gap:8px}
+.st-gold{font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--gold)}
+.st-teal{font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--teal)}
+.st-green{font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--green)}
+.wp-layout{display:flex;flex:1;height:calc(100vh - 52px);overflow:hidden}
+.wp-list{width:280px;min-width:280px;border-right:1px solid var(--border);overflow-y:auto;background:var(--s1);flex-shrink:0}
+.wp-lhd{padding:14px 16px;border-bottom:1px solid var(--border);background:var(--s2)}
+.wp-lname{font-family:'DM Serif Display',serif;font-size:17px;margin-bottom:2px}
+.wp-lrole{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--sub);letter-spacing:.08em;text-transform:uppercase}
+.wp-item{padding:12px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .12s;border-left:2px solid transparent}
+.wp-item.active{background:var(--s2);border-left-color:var(--gold)}.wp-item:hover:not(.active){background:rgba(255,255,255,.02)}
+.wp-ishow{font-size:11px;color:var(--sub);font-family:'JetBrains Mono',monospace;margin-bottom:3px}
+.wp-iscene{font-size:13px;font-weight:500;margin-bottom:6px;line-height:1.3}
+.wp-ibot{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.wp-det{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:18px}
+.wp-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--faint);gap:10px}
+.dc{background:var(--s1);border:1px solid var(--border);border-radius:10px;padding:18px}
+.dc-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;gap:12px}
+.dc-scene{font-family:'DM Serif Display',serif;font-size:22px;line-height:1.25;flex:1}
+.dc-drop{font-family:'JetBrains Mono',monospace;font-size:26px;color:var(--red)}
+.dc-analysis{font-size:13px;color:var(--sub);line-height:1.75}
+.ctx-box{background:var(--s2);border-left:2px solid var(--gold);border-radius:0 6px 6px 0;padding:10px 12px;font-size:12px;color:var(--sub);line-height:1.6}
+.ctx-lbl{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--gold);letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px}
+textarea.ni{background:var(--s2);border:1px solid var(--border2);border-radius:8px;resize:none;width:100%;padding:10px 12px;color:var(--text);font-family:'Outfit',sans-serif;font-size:13px;outline:none;min-height:80px;margin-bottom:10px}
+textarea.ni:focus{border-color:var(--border3)}
+.btn-lg{padding:9px 20px;border-radius:7px;border:1px solid;cursor:pointer;font-size:12px;font-family:'JetBrains Mono',monospace;letter-spacing:.04em;transition:all .15s}
+.btn-lg-ghost{background:transparent;border-color:var(--border2);color:var(--sub)}
+.btn-lg-ghost:hover{border-color:var(--border3);color:var(--text)}
+.btn-lg-grn{background:var(--greenbg);border-color:var(--green);color:var(--green)}
+.btn-lg-grn:hover{background:rgba(46,204,143,.2)}
+.btn-lg-teal{background:var(--tealbg);border-color:var(--teal);color:var(--teal)}
+.btn-lg-teal:hover{background:rgba(45,212,191,.2)}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(4px);z-index:400;display:none;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:var(--s2);border:1px solid var(--border2);border-radius:12px;width:360px;overflow:hidden}
+.modal-hd{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.modal-title{font-size:15px;font-weight:600}.modal-close{background:none;border:none;color:var(--sub);cursor:pointer;font-size:18px;line-height:1}
+.modal-body{padding:14px 18px;display:flex;flex-direction:column;gap:8px}
+.modal-sub{font-size:11px;color:var(--sub);font-family:'JetBrains Mono',monospace;margin-bottom:4px}
+.wo{padding:10px 12px;border:1px solid var(--border2);border-radius:7px;cursor:pointer;transition:all .12s;display:flex;align-items:center;gap:10px}
+.wo:hover{border-color:var(--gold);background:var(--goldbg)}
+.wo-name{font-size:13px;font-weight:500}.wo-sub{font-size:11px;color:var(--sub);font-family:'JetBrains Mono',monospace}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--s3);border:1px solid var(--green);border-radius:8px;padding:10px 16px;font-size:12px;color:var(--green);font-family:'JetBrains Mono',monospace;z-index:500;display:none;animation:slideup .2s ease}
+.toast.show{display:block}@keyframes slideup{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo"><div class="logo-pulse"></div>SIGNAL</div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchView('exec',this)">Exec</button>
+    <button class="nav-tab" onclick="switchView('so',this)">Show Owner</button>
+    <button class="nav-tab" onclick="switchView('writer',this)">Writer</button>
+    <button class="nav-tab" onclick="switchView('producer',this)">Producer</button>
+  </div>
+  <div class="topbar-right">MARCH 17, 2026</div>
+</div>
+
+<div id="view-exec" class="view active">
+  <div class="filter-bar">
+    <span class="filter-lbl">Content</span>
+    <div class="filter-group">
+      <button class="filter-btn active" onclick="setType(this,'ALL')">ALL</button>
+      <button class="filter-btn" onclick="setType(this,'PGC')">PGC</button>
+      <button class="filter-btn" onclick="setType(this,'UGC')">UGC</button>
+      <button class="filter-btn" onclick="setType(this,'AI')">AI</button>
+    </div>
+    <div class="filter-sep"></div>
+    <span class="filter-lbl">Language</span>
+    <select class="filter-select" onchange="setLang(this.value)">
+      <option>ALL</option><option>English</option><option>Hindi</option><option>Tamil</option><option>Spanish</option>
+    </select>
+  </div>
+  <div class="kpi-bar">
+    <div class="kpi-cell"><div class="kpi-val" id="k-total">12</div><div class="kpi-label">Active Shows</div><div class="kpi-sub" style="color:var(--sub)">In current filter</div></div>
+    <div class="kpi-cell"><div class="kpi-val" id="k-risk" style="color:var(--red)">7</div><div class="kpi-label">Shows at Risk</div><div class="kpi-sub" style="color:var(--red)">↑ 2 since last week</div></div>
+    <div class="kpi-cell"><div class="kpi-val" id="k-res" style="color:var(--green)">1</div><div class="kpi-label">Resolved This Week</div><div class="kpi-sub" style="color:var(--green)">↑ 1 from last week</div></div>
+  </div>
+  <div class="exec-body">
+    <div class="quadrant-wrap">
+      <div class="slabel">Show Landscape — Episodes With Drops vs Pending Issues</div>
+      <div id="qc"></div>
+      <div style="display:flex;gap:16px;margin-top:10px">
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--sub)"><div style="width:8px;height:8px;border-radius:50%;background:#D4A843"></div>PGC</div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--sub)"><div style="width:8px;height:8px;border-radius:50%;background:#4F8EF7"></div>UGC</div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--sub)"><div style="width:8px;height:8px;border-radius:50%;background:#2DD4BF"></div>AI</div>
+      </div>
+    </div>
+    <div class="exec-bottom">
+      <div><div class="slabel">Top 10 — Fixes Needed</div>
+        <div class="t10-wrap">
+          <div class="t10-head"><span class="t10-col">#</span><span class="t10-col">Show</span><span class="t10-col" style="text-align:center">Drops</span><span class="t10-col" style="text-align:center">Pending</span><span class="t10-col">Urgency</span></div>
+          <div id="t10"></div>
+        </div>
+      </div>
+      <div><div class="slabel">Top 3 — Retention Lifts from Fixes</div><div class="lift-cards" id="lifts"></div></div>
+    </div>
+  </div>
+</div>
+
+<div id="view-so" class="view">
+  <div class="so-layout">
+    <div class="so-sb"><div class="so-sb-hd"><div class="so-sb-role">Show Owner</div><div class="so-sb-name">Alex Rivera</div></div><div id="so-sb-list"></div></div>
+    <div class="so-center" id="so-center"></div>
+    <div class="so-det" id="so-det"><div class="so-det-empty"><span style="font-size:28px;opacity:.4">◎</span><span>Select a drop to inspect</span></div></div>
+  </div>
+</div>
+
+<div id="view-writer" class="view">
+  <div class="wp-layout">
+    <div class="wp-list"><div class="wp-lhd"><div class="wp-lname">Maya Chen</div><div class="wp-lrole">Writer · Assigned Issues</div></div><div id="w-list"></div></div>
+    <div class="wp-det" id="w-det"><div class="wp-empty"><span style="font-size:32px">◎</span><span style="font-size:13px">Select an issue</span></div></div>
+  </div>
+</div>
+
+<div id="view-producer" class="view">
+  <div class="wp-layout">
+    <div class="wp-list"><div class="wp-lhd"><div class="wp-lname">David Kim</div><div class="wp-lrole">Producer · Assigned Issues</div></div><div id="p-list"></div></div>
+    <div class="wp-det" id="p-det"><div class="wp-empty"><span style="font-size:32px">◎</span><span style="font-size:13px">Select an issue</span></div></div>
+  </div>
+</div>
+
+<div class="q-tip" id="qtip">
+  <div class="qt-title" id="qt-t"></div>
+  <div class="qt-row"><span>Type</span><span id="qt-type"></span></div>
+  <div class="qt-row"><span>Ep w/ Drops</span><span id="qt-d" style="color:var(--red)"></span></div>
+  <div class="qt-row"><span>Pending</span><span id="qt-p" style="color:var(--amber)"></span></div>
+  <div class="qt-row"><span>Trend</span><span id="qt-tr"></span></div>
+</div>
+
+<div class="modal-bg" id="rm"><div class="modal"><div class="modal-hd"><div class="modal-title">Reassign Writer</div><button class="modal-close" onclick="closeModal()">✕</button></div><div class="modal-body"><div class="modal-sub">Available writers for this show</div><div id="wo"></div></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const SHOWS=[
+  {id:"hol",code:"HOL",title:"The Hollowing",  type:"PGC",lang:"English",pending:5,drops:4,trend:-8, owner:"so1"},
+  {id:"csc",code:"CSC",title:"Cascade Effect", type:"PGC",lang:"English",pending:1,drops:1,trend:+3, owner:"so1"},
+  {id:"ncn",code:"NCN",title:"Neon Covenant",  type:"PGC",lang:"English",pending:2,drops:2,trend:-2, owner:"so2"},
+  {id:"arc",code:"ARC",title:"Bitter Archive", type:"PGC",lang:"Hindi",  pending:6,drops:5,trend:-15,owner:"so2"},
+  {id:"vlt",code:"VLT",title:"Vault 9",        type:"PGC",lang:"English",pending:7,drops:6,trend:-12,owner:"so1"},
+  {id:"blu",code:"BLU",title:"Blue Meridian",  type:"PGC",lang:"Tamil",  pending:5,drops:5,trend:-6, owner:"so2"},
+  {id:"str",code:"STR",title:"Stellar Run",    type:"UGC",lang:"English",pending:3,drops:3,trend:+1, owner:"so1"},
+  {id:"mrk",code:"MRK",title:"Market Days",    type:"UGC",lang:"Hindi",  pending:4,drops:2,trend:-3, owner:"so2"},
+  {id:"dst",code:"DST",title:"Dustfall",       type:"UGC",lang:"Spanish",pending:2,drops:4,trend:-5, owner:"so1"},
+  {id:"zen",code:"ZEN",title:"Zenith",         type:"AI", lang:"English",pending:1,drops:1,trend:+2, owner:"so2"},
+  {id:"frq",code:"FRQ",title:"Frequency",      type:"AI", lang:"English",pending:3,drops:2,trend:0,  owner:"so1"},
+  {id:"ora",code:"ORA",title:"Oracle Night",   type:"PGC",lang:"Hindi",  pending:0,drops:0,trend:+5, owner:"so2"},
+];
+const TEAM=[
+  {id:"w1",name:"Maya Chen", initials:"MC",role:"writer",  color:"#4F8EF7",shows:["hol","csc","vlt"]},
+  {id:"w2",name:"James Park",initials:"JP",role:"writer",  color:"#D4A843",shows:["hol","ncn"]},
+  {id:"w3",name:"Lin Torres",initials:"LT",role:"writer",  color:"#2DD4BF",shows:["ncn","arc","blu"]},
+  {id:"w4",name:"Sara Obi",  initials:"SO",role:"writer",  color:"#F59E0B",shows:["arc","vlt"]},
+  {id:"p1",name:"David Kim", initials:"DK",role:"producer",color:"#2ECC8F",shows:["hol","csc","vlt"]},
+  {id:"p2",name:"Priya Shah",initials:"PS",role:"producer",color:"#FF4560",shows:["ncn","arc","blu"]},
+];
+const RET={
+  hol:[{epId:"e0",ep:"S2E1",title:"The Signal",r:91,drop:false},{epId:"e0b",ep:"S2E2",title:"Undertow",r:88,drop:false},{epId:"e1",ep:"S2E3",title:"The Fracture",r:74,drop:true},{epId:"e2",ep:"S2E4",title:"Hollow Ground",r:67,drop:true},{epId:"e3",ep:"S2E5",title:"The Long Dark",r:65,drop:false}],
+  csc:[{epId:"c1",ep:"S1E1",title:"Zero Hour",r:94,drop:false},{epId:"c2",ep:"S1E2",title:"Gravity",r:93,drop:false},{epId:"c3",ep:"S1E3",title:"Orbit",r:91,drop:false},{epId:"c5",ep:"S1E5",title:"Zero Gravity",r:84,drop:true}],
+  vlt:[{epId:"v1",ep:"S1E1",title:"Descent",r:88,drop:false},{epId:"v2",ep:"S1E2",title:"Lockdown",r:85,drop:false},{epId:"v3",ep:"S1E3",title:"The Warden",r:79,drop:true},{epId:"v4",ep:"S1E4",title:"Underground",r:72,drop:true},{epId:"v5",ep:"S1E5",title:"No Exit",r:68,drop:false}],
+};
+const EPI={e1:["i1","i2"],e2:["i3","i4"],e5:["i5"],e6:["i6"]};
+let ISSUES=[
+  {id:"i1",showId:"hol",epId:"e1",dropPct:13,severity:"high",scene:"Scene 7 — The Council Chamber",status:"in-progress",assigneeId:"w1",assigneeType:"writer",analysis:"Retention fell 13% during a 4-minute deliberation scene. Comment analysis signals cognitive overload — six new characters introduced without narrative anchors. Viewers lost track of allegiances.",topComments:[{t:"Lost track of who everyone is",n:847},{t:"Scene felt like homework",n:634},{t:"Why is this so long",n:521}],thread:[{from:"Maya Chen",initials:"MC",color:"#4F8EF7",time:"9:47 AM",text:"Yeah we flagged this. The council scene was 2 mins originally but got padded. I think we split the intros across E3 and E4."}],writerComment:"Proposing to restructure — character intros split across E3 and E4. Cold open in E4 can carry two of the six introductions cleanly.",closedAt:null},
+  {id:"i2",showId:"hol",epId:"e1",dropPct:17,severity:"critical",scene:"Scene 14 — The Revelation",status:"pending",assigneeId:"w2",assigneeType:"writer",analysis:"Critical 17% drop at the climactic reveal. 4,100+ viewer comments indicate the twist was telegraphed — viewers predicted the outcome 22 minutes earlier. Music cues and camera framing cited as major tells.",topComments:[{t:"Called it in episode 2",n:1204},{t:"The music completely gave it away",n:892},{t:"Anticlimactic after all that buildup",n:743}],thread:[],writerComment:"",closedAt:null},
+  {id:"i3",showId:"hol",epId:"e2",dropPct:9,severity:"medium",scene:"Scene 5 — The Departure",status:"writer-resolved",assigneeId:"w1",assigneeType:"writer",analysis:"9% drop during the farewell sequence. Viewers felt the emotional beat was rushed — inadequate setup meant the character's exit landed without weight.",topComments:[{t:"Didn't care enough about this character",n:412},{t:"Too quick, no buildup",n:334}],thread:[{from:"Maya Chen",initials:"MC",color:"#4F8EF7",time:"10:12 AM",text:"Revised the setup in Scene 3 to give the character more screen time. Added a callback to the pilot. Should land better now."}],writerComment:"Added 90 seconds to Scene 3 establishing the emotional history. The departure should now feel earned. This might also need a music review — the score felt off in the original cut.",closedAt:"Mar 15, 2:40 PM"},
+  {id:"i4",showId:"hol",epId:"e2",dropPct:11,severity:"high",scene:"Scene 12 — Confrontation",status:"sent-to-producer",assigneeId:"p1",assigneeType:"producer",analysis:"11% drop during a high-stakes confrontation. Writer addressed the dialogue pacing — the remaining issue is audio mixing: background score overwhelms dialogue in a critical exchange.",topComments:[{t:"Couldn't hear what they were saying",n:567},{t:"Music too loud during the argument",n:489}],thread:[{from:"Maya Chen",initials:"MC",color:"#4F8EF7",time:"Yesterday 3:14 PM",text:"Tightened the dialogue. But the real issue is the score, it's drowning the words. David needs to look at the mix."},{from:"David Kim",initials:"DK",color:"#2ECC8F",time:"Yesterday 4:02 PM",text:"Got it, looking at the stems now. The score level in bars 44-52 is definitely too hot. Will rebalance."}],writerComment:"Dialogue revised. Flagged audio mixing issue — score overwhelms dialogue in bars 44–52. Sent to production for audio review.",closedAt:"Mar 14, 3:14 PM"},
+  {id:"i5",showId:"ncn",epId:"e5",dropPct:10,severity:"medium",scene:"Scene 4 — Rooftop Confrontation",status:"resolved",assigneeId:"w3",assigneeType:"writer",analysis:"10% drop during the rooftop standoff. Viewers found the dialogue repetitive — rehashing grievances from S3E1.",topComments:[{t:"We heard this in episode 1",n:523},{t:"Get to the point",n:388}],thread:[{from:"Lin Torres",initials:"LT",color:"#2DD4BF",time:"Mar 10",text:"Trimmed 90 seconds from that exchange. Revised draft sent."}],writerComment:"Trimmed 90 seconds. Removed the repeated grievance setup.",closedAt:"Mar 10, 4:48 PM"},
+  {id:"i6",showId:"arc",epId:"e6",dropPct:22,severity:"critical",scene:"Scene 2 — The Opening Monologue",status:"pending",assigneeId:"w4",assigneeType:"writer",analysis:"22% drop in the first 8 minutes — earliest and steepest drop on record. A 6-minute monologue with no intercutting loses viewers before the episode begins.",topComments:[{t:"Skipped through the whole intro",n:1893},{t:"Nothing is happening",n:1204},{t:"Boring opening",n:988}],thread:[],writerComment:"",closedAt:null},
+];
+const LIFTS=[
+  {rank:1,show:"Neon Covenant",ep:"S3E2",scene:"Scene 4",before:61,after:78,delta:"+17%",fixer:"Lin Torres",when:"Mar 10"},
+  {rank:2,show:"The Hollowing",ep:"S2E4",scene:"Scene 12",before:67,after:80,delta:"+13%",fixer:"David Kim",when:"Mar 14"},
+  {rank:3,show:"Cascade Effect",ep:"S1E5",scene:"Scene 9",before:72,after:83,delta:"+11%",fixer:"Maya Chen",when:"Mar 12"},
+];
+const TC={PGC:"#D4A843",UGC:"#4F8EF7",AI:"#2DD4BF"};
+const TCLASS={PGC:"b-pgc",UGC:"b-ugc",AI:"b-ai"};
+const SLAB={pending:"Pending","in-progress":"In Progress","writer-resolved":"Writer Done","sent-to-producer":"With Producer",resolved:"Resolved"};
+const SCLS={pending:"b-pending","in-progress":"b-inprog","writer-resolved":"b-wrres","sent-to-producer":"b-sentprod",resolved:"b-resolved"};
+const SEVCLS={critical:"b-critical",high:"b-high",medium:"b-medium"};
+let TF="ALL",LF="ALL",soShow="hol",soEp=null,soIss=null,reassIss=null,selW=null,selP=null;
+const B=(t,c)=>`<span class="badge ${c}">${t}</span>`;
+const SB=s=>B(SLAB[s]||s,SCLS[s]||"b-pending");
+const SEVB=s=>B(s,SEVCLS[s]||"b-medium");
+const gt=id=>TEAM.find(t=>t.id===id);
+const gs=id=>SHOWS.find(s=>s.id===id);
+const gi=id=>ISSUES.find(i=>i.id===id);
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+function switchView(v,btn){
+  document.querySelectorAll('.view').forEach(e=>e.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(e=>e.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  if(btn)btn.classList.add('active');
+  if(v==='so')renderSO();
+  if(v==='writer')renderW();
+  if(v==='producer')renderP();
+}
+function setType(btn,v){document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');TF=v;renderExec();}
+function setLang(v){LF=v;renderExec();}
+function renderExec(){
+  const f=SHOWS.filter(s=>(TF==="ALL"||s.type===TF)&&(LF==="ALL"||s.lang===LF));
+  document.getElementById('k-total').textContent=f.length;
+  document.getElementById('k-risk').textContent=f.filter(s=>s.pending>=3||s.drops>=3).length;
+  document.getElementById('k-res').textContent=ISSUES.filter(i=>i.status==="resolved").length;
+  renderQ(f);renderT10(f);renderLifts();
+}
+function renderQ(shows){
+  const W=580,H=300,P=44,MX=4,MY=3;
+  const maxX=Math.max(...shows.map(s=>s.pending),7)+1,maxY=Math.max(...shows.map(s=>s.drops),6)+1;
+  const cx=v=>P+(v/maxX)*(W-P*2),cy=v=>H-P-(v/maxY)*(H-P*2);
+  const mx=cx(MX),my=cy(MY);
+  let s=`<svg width="100%" viewBox="0 0 ${W} ${H}" style="display:block;overflow:visible">
+  <rect x="${P}" y="${P}" width="${mx-P}" height="${my-P}" fill="rgba(46,204,143,0.04)" rx="3"/>
+  <rect x="${mx}" y="${P}" width="${W-P-mx}" height="${my-P}" fill="rgba(245,158,11,0.04)" rx="3"/>
+  <rect x="${P}" y="${my}" width="${mx-P}" height="${H-P-my}" fill="rgba(79,142,247,0.04)" rx="3"/>
+  <rect x="${mx}" y="${my}" width="${W-P-mx}" height="${H-P-my}" fill="rgba(255,69,96,0.06)" rx="3"/>
+  <line x1="${mx}" y1="${P}" x2="${mx}" y2="${H-P}" stroke="#2E3850" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <line x1="${P}" y1="${my}" x2="${W-P}" y2="${my}" stroke="#2E3850" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <line x1="${P}" y1="${H-P}" x2="${W-P}" y2="${H-P}" stroke="#2E3850" stroke-width="1"/>
+  <line x1="${P}" y1="${P}" x2="${P}" y2="${H-P}" stroke="#2E3850" stroke-width="1"/>
+  <text x="${P+8}" y="${P+13}" fill="rgba(46,204,143,0.5)" font-size="8" font-family="JetBrains Mono" letter-spacing="1">HEALTHY</text>
+  <text x="${mx+8}" y="${P+13}" fill="rgba(245,158,11,0.5)" font-size="8" font-family="JetBrains Mono" letter-spacing="1">ON TRACK</text>
+  <text x="${P+8}" y="${H-P-7}" fill="rgba(79,142,247,0.5)" font-size="8" font-family="JetBrains Mono" letter-spacing="1">PROCESS GAP</text>
+  <text x="${mx+8}" y="${H-P-7}" fill="rgba(255,69,96,0.6)" font-size="8" font-family="JetBrains Mono" letter-spacing="1">CRISIS ZONE</text>
+  <text x="${W/2}" y="${H-5}" fill="#3A4268" font-size="9" font-family="JetBrains Mono" text-anchor="middle" letter-spacing="1">PENDING ISSUES →</text>
+  <text x="11" y="${H/2}" fill="#3A4268" font-size="9" font-family="JetBrains Mono" text-anchor="middle" letter-spacing="1" transform="rotate(-90,11,${H/2})">EPISODES WITH DROPS →</text>`;
+  shows.forEach(sh=>{
+    const x=cx(sh.pending),y=cy(sh.drops),c=TC[sh.type]||"#888";
+    s+=`<g class="q-dot-g" onclick="goDot('${sh.id}')" onmouseenter="showTip(event,'${sh.id}')" onmouseleave="hideTip()" onmousemove="moveTip(event)">
+    <circle cx="${x}" cy="${y}" r="15" fill="${c}18" stroke="${c}" stroke-width="1"/>
+    <text x="${x}" y="${y+4}" text-anchor="middle" fill="${c}" font-size="9" font-family="JetBrains Mono" font-weight="500">${sh.code}</text></g>`;
+  });
+  s+='</svg>';
+  document.getElementById('qc').innerHTML=s;
+}
+function showTip(e,id){
+  const s=gs(id);if(!s)return;
+  document.getElementById('qt-t').textContent=s.title;
+  document.getElementById('qt-type').textContent=s.type;
+  document.getElementById('qt-d').textContent=s.drops;
+  document.getElementById('qt-p').textContent=s.pending;
+  const tr=document.getElementById('qt-tr');tr.textContent=(s.trend>0?'+':'')+s.trend+'%';tr.style.color=s.trend<0?'var(--red)':'var(--green)';
+  const t=document.getElementById('qtip');t.style.display='block';t.style.left=(e.clientX+14)+'px';t.style.top=(e.clientY-20)+'px';
+}
+function moveTip(e){const t=document.getElementById('qtip');t.style.left=(e.clientX+14)+'px';t.style.top=(e.clientY-20)+'px';}
+function hideTip(){document.getElementById('qtip').style.display='none';}
+function goDot(id){soShow=id;soEp=null;soIss=null;switchView('so',document.querySelectorAll('.nav-tab')[1]);}
+function renderT10(f){
+  const t=[...f].filter(s=>s.pending>0||s.drops>0).map(s=>({...s,u:s.pending*2+s.drops})).sort((a,b)=>b.u-a.u).slice(0,10);
+  const max=t[0]?.u||1;
+  document.getElementById('t10').innerHTML=t.map((s,i)=>{
+    const pct=Math.round((s.u/max)*100),bc=pct>70?'var(--red)':pct>40?'var(--amber)':'var(--blue)';
+    return `<div class="t10-row" onclick="goDot('${s.id}')">
+      <div class="t10-rank">${i+1}</div>
+      <div><div class="t10-title">${s.title}</div><div class="t10-sub">${s.code} · ${s.type} · ${s.lang}</div></div>
+      <div class="t10-num" style="color:var(--red)">${s.drops}</div>
+      <div class="t10-num" style="color:var(--amber)">${s.pending}</div>
+      <div><div class="u-bg"><div class="u-fill" style="width:${pct}%;background:${bc}"></div></div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--sub);margin-top:2px">${s.u} pts</div></div>
+    </div>`;
+  }).join('')||'<div style="padding:16px;text-align:center;color:var(--faint);font-family:JetBrains Mono,monospace;font-size:11px">No issues in current filter</div>';
+}
+function renderLifts(){
+  document.getElementById('lifts').innerHTML=LIFTS.map(l=>`<div class="lift-card">
+    <div class="lift-rank">#${l.rank} Biggest Lift</div><div class="lift-show">${l.show}</div>
+    <div class="lift-ep">${l.ep} · ${l.scene}</div>
+    <div class="lift-nums"><span class="lift-before">${l.before}%</span><span class="lift-arrow">→</span><span class="lift-after">${l.after}%</span><span class="lift-delta">${l.delta}</span></div>
+    <div class="lift-meta">Fixed by ${l.fixer} · ${l.when}</div></div>`).join('');
+}
+function renderSO(){renderSOSB();renderSOC();renderSOD();}
+function renderSOSB(){
+  const my=SHOWS.filter(s=>s.owner==='so1');
+  document.getElementById('so-sb-list').innerHTML=my.map(s=>{
+    const iss=Object.values(EPI).flat().map(gi).filter(i=>i&&i.showId===s.id);
+    const p=iss.filter(i=>["pending","in-progress"].includes(i.status)).length;
+    const w=iss.filter(i=>i.status==="writer-resolved").length;
+    return `<div class="so-si ${soShow===s.id?'active':''}" onclick="soSel('${s.id}')">
+      <div class="so-si-name">${s.title}</div><div class="so-si-meta">${s.code} · ${s.type}</div>
+      <div class="so-si-badges">${p>0?B(p+' open','b-pending'):''}${w>0?B(w+' review','b-wrres'):''}</div>
+      <div class="so-si-dot" style="background:${(p>0||w>0)?'var(--amber)':'var(--green)'}"></div>
+    </div>`;
+  }).join('');
+}
+function soSel(id){soShow=id;soEp=null;soIss=null;renderSO();}
+function renderSOC(){
+  const sh=gs(soShow);if(!sh)return;
+  const ser=RET[soShow]||[];
+  const dropEpIds=new Set(Object.keys(EPI).filter(eid=>(EPI[eid]||[]).some(iid=>{const i=gi(iid);return i&&i.showId===soShow;})));
+  const tabEps=ser.filter(p=>dropEpIds.has(p.epId));
+  const tabsH=tabEps.map(p=>`<button class="ep-tab ${soEp===p.epId?'active':''}" onclick="soSelEp('${p.epId}')">${p.ep}<span class="ep-tab-dot"></span></button>`).join('');
+  const chart=ser.length?buildChart(sh,ser,dropEpIds):'<div style="padding:24px;text-align:center;color:var(--faint);font-family:JetBrains Mono,monospace;font-size:11px">No retention data</div>';
+  let pillsH='';
+  if(soEp){
+    const iids=(EPI[soEp]||[]).filter(iid=>{const i=gi(iid);return i&&i.showId===soShow;});
+    if(iids.length){
+      pillsH=`<div class="pills-strip">`+iids.map(iid=>{
+        const iss=gi(iid);if(!iss)return'';
+        const sc={critical:'var(--red)',high:'var(--amber)',medium:'var(--blue)'}[iss.severity];
+        return `<div class="drop-pill ${soIss===iid?'sel':''}" onclick="soSelI('${iid}')">
+          <div class="pill-dot" style="background:${sc}"></div>
+          <span>${iss.scene.split('—')[0].trim()}</span>
+          <span style="color:${soIss===iid?'var(--red)':sc}">▼${iss.dropPct}%</span>
+          ${SEVB(iss.severity)}${SB(iss.status)}
+        </div>`;
+      }).join('')+`</div>`;
+    } else pillsH=`<div style="padding:12px 20px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--green)">✓ No open issues for this episode</div>`;
+  } else pillsH=`<div style="padding:12px 20px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--faint)">Click a drop point or episode tab to inspect issues</div>`;
+  document.getElementById('so-center').innerHTML=`
+    <div class="so-shd">
+      <div class="so-shd-top">
+        <div>${B(sh.type,TCLASS[sh.type]||'')} <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--sub)">${sh.lang}</span><div class="so-title">${sh.title}</div></div>
+        <div class="so-stats">
+          <div><div class="so-sv" style="color:var(--red)">${sh.drops}</div><div class="so-sl">Drop Eps</div></div>
+          <div><div class="so-sv" style="color:var(--amber)">${sh.pending}</div><div class="so-sl">Pending</div></div>
+        </div>
+      </div>
+      <div class="ep-tabs">${tabsH||'<div style="padding:10px 0;font-size:11px;font-family:JetBrains Mono,monospace;color:var(--faint)">No episodes tracked</div>'}</div>
+    </div>
+    <div class="so-ca"><div class="so-cc">
+      <div class="so-ct">
+        <div><div class="so-ct-sub">Season Retention</div><div class="so-ct-title">${sh.title}</div></div>
+        <div style="display:flex;gap:20px">
+          <div><div class="so-sv" style="color:var(--red);font-size:18px">${ser.filter(p=>p.drop).length}</div><div class="so-sl">Drop Eps</div></div>
+          <div><div class="so-sv" style="color:${(ser.at(-1)?.r||0)>=70?'var(--green)':'var(--amber)'};font-size:18px">${ser.at(-1)?.r||'—'}%</div><div class="so-sl">Latest</div></div>
+        </div>
+      </div>
+      <div class="so-hint">↓ Red dots = retention drops · click to inspect issues</div>
+      ${chart}${pillsH}
+    </div></div>`;
+}
+function buildChart(sh,ser,dropEpIds){
+  const W=520,H=200,PL=40,PR=16,PT=20,PB=30,cw=W-PL-PR,ch=H-PT-PB;
+  const minR=Math.min(...ser.map(p=>p.r))-5,maxR=100;
+  const cx=i=>PL+(i/(ser.length-1||1))*cw;
+  const cy=v=>PT+ch-((v-minR)/(maxR-minR))*ch;
+  let area=`M${cx(0)},${cy(ser[0].r)}`;
+  ser.forEach((p,i)=>{if(i>0)area+=` L${cx(i)},${cy(p.r)}`;});
+  const fill=area+` L${cx(ser.length-1)},${PT+ch} L${cx(0)},${PT+ch} Z`;
+  let s=`<div class="chart-wrap"><svg width="100%" viewBox="0 0 ${W} ${H}" style="display:block;overflow:visible">
+  <defs><linearGradient id="rg" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stop-color="#D4A843" stop-opacity="0.2"/><stop offset="95%" stop-color="#D4A843" stop-opacity="0"/></linearGradient></defs>`;
+  [80,70,60,50].forEach(v=>{if(v>=minR){const y=cy(v);s+=`<line x1="${PL}" y1="${y}" x2="${W-PR}" y2="${y}" stroke="#1E2438" stroke-width="1" stroke-dasharray="2 6"/><text x="${PL-4}" y="${y+4}" text-anchor="end" fill="#3A4268" font-size="9" font-family="JetBrains Mono">${v}%</text>`;}});
+  if(soEp){const idx=ser.findIndex(p=>p.epId===soEp);if(idx>=0){const x=cx(idx);s+=`<rect x="${x-14}" y="${PT}" width="28" height="${ch}" fill="rgba(212,168,67,0.06)" rx="3"/>`;}}
+  s+=`<path d="${fill}" fill="url(#rg)"/><path d="M${cx(0)},${cy(ser[0].r)}${ser.map((p,i)=>i?` L${cx(i)},${cy(p.r)}`:'').join('')}" fill="none" stroke="#D4A843" stroke-width="2"/>`;
+  ser.forEach((p,i)=>{
+    const x=cx(i),y=cy(p.r),isSel=soEp===p.epId,hi=dropEpIds.has(p.epId);
+    s+=`<text x="${x}" y="${H-4}" text-anchor="middle" fill="#3A4268" font-size="9" font-family="JetBrains Mono">${p.ep}</text>`;
+    if(p.drop){
+      s+=`<g style="cursor:${hi?'pointer':'default'}" ${hi?`onclick="soSelEp('${p.epId}')"`:''}><circle cx="${x}" cy="${y}" r="${isSel?9:7}" fill="${isSel?'var(--red)':'rgba(255,69,96,0.12)'}" stroke="var(--red)" stroke-width="${isSel?2:1.5}"/>
+      <text x="${x}" y="${y-13}" text-anchor="middle" fill="var(--red)" font-size="9" font-family="JetBrains Mono" font-weight="600">▼${p.r}%</text></g>`;
+    } else {
+      s+=`<circle cx="${x}" cy="${y}" r="4" fill="${isSel?'var(--gold)':'#D4A843'}" stroke="#060810" stroke-width="${isSel?2:1.5}"/>`;
+    }
+  });
+  s+='</svg></div>';
+  return s;
+}
+function soSelEp(id){soEp=id;const iids=(EPI[id]||[]).filter(iid=>{const i=gi(iid);return i&&i.showId===soShow;});soIss=iids[0]||null;renderSOC();renderSOD();}
+function soSelI(id){soIss=soIss===id?null:id;renderSOC();renderSOD();}
+function renderSOD(){
+  const el=document.getElementById('so-det');
+  const iss=soIss?gi(soIss):null;
+  if(!iss){el.innerHTML='<div class="so-det-empty"><span style="font-size:28px;opacity:.4">◎</span><span>Select a drop to inspect</span></div>';return;}
+  const a=gt(iss.assigneeId);const ac=a?.color||'#888';
+  let thH=iss.thread.length?`<div class="thread">`+iss.thread.map(m=>`<div class="tmsg"><div class="tav" style="background:${m.color}20;color:${m.color}">${m.initials}</div><div><div class="tsender">${m.from}<span class="ttime">${m.time}</span></div><div class="ttext">${m.text}</div></div></div>`).join('')+'</div>':'';
+  let actH='';
+  if(["pending","in-progress"].includes(iss.status)) actH=`<button class="btn btn-ghost" onclick="openR('${iss.id}')">⇄ Reassign Writer</button><div class="act-hint">Writer hasn't resolved yet.</div>`;
+  else if(iss.status==="writer-resolved") actH=`<div class="st-gold" style="margin-bottom:6px">↑ Writer resolved — your action needed</div><div class="btn-row"><button class="btn btn-gold" onclick="pushProd('${iss.id}')">Send to Producer</button><button class="btn btn-grn" onclick="markDone('${iss.id}')">Mark Done</button></div>`;
+  else if(iss.status==="sent-to-producer") actH=`<div class="st-teal">↷ With producer — waiting for final resolution</div>`;
+  else if(iss.status==="resolved") actH=`<div class="st-green">✓ Resolved${iss.closedAt?' · '+iss.closedAt:''} — tracked in Databricks</div>`;
+  el.innerHTML=`
+    <div class="so-det-hd">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px">
+        <div class="so-det-scene">${iss.scene}</div>
+        <button style="background:none;border:none;color:var(--sub);cursor:pointer;font-size:16px;flex-shrink:0" onclick="soIss=null;renderSOC();renderSOD()">✕</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="so-det-drop">▼${iss.dropPct}%</div>
+        <div style="display:flex;flex-direction:column;gap:4px">${SEVB(iss.severity)}${SB(iss.status)}</div>
+      </div>
+    </div>
+    <div class="so-det-body">
+      <div><div class="det-lbl">Analysis</div><div class="det-analysis">${iss.analysis}</div></div>
+      <div><div class="det-lbl">Top Viewer Comments</div>${iss.topComments.map(c=>`<div class="cmt-row"><div class="cmt-t">"${c.t}"</div><div class="cmt-n">${c.n.toLocaleString()}</div></div>`).join('')}</div>
+      <div class="divider"></div>
+      <div><div class="det-lbl">Assigned to</div>
+        <div class="ass-row"><div class="av" style="background:${ac}20;color:${ac}">${a?.initials||'?'}</div>
+        <div><div class="av-name">${a?.name||'Unknown'}</div><div class="av-role">${iss.assigneeType}</div></div></div>
+      </div>
+      ${iss.writerComment?`<div><div class="wn-lbl">Writer's Note</div><div class="wn-box">${iss.writerComment}</div></div>`:''}
+      ${thH?`<div><div class="det-lbl">${iss.thread.length} message${iss.thread.length>1?'s':''} in thread</div>${thH}</div>`:''}
+    </div>
+    <div class="so-act">${actH}</div>`;
+}
+function pushProd(id){
+  const iss=gi(id);if(!iss)return;
+  const p=TEAM.find(t=>t.role==="producer"&&t.shows.includes(iss.showId));
+  ISSUES=ISSUES.map(i=>i.id===id?{...i,status:"sent-to-producer",assigneeId:p?.id||i.assigneeId,assigneeType:"producer"}:i);
+  toast("Sent to producer — "+(p?.name||''));renderSO();renderP();
+}
+function markDone(id){
+  ISSUES=ISSUES.map(i=>i.id===id?{...i,status:"resolved",closedAt:"Mar 17, "+new Date().toLocaleTimeString()}:i);
+  toast("Issue marked resolved");renderSO();renderExec();
+}
+function openR(id){
+  reassIss=id;const iss=gi(id);if(!iss)return;
+  const writers=TEAM.filter(t=>t.role==="writer"&&t.shows.includes(iss.showId));
+  document.getElementById('wo').innerHTML=writers.map(w=>`<div class="wo" onclick="doR('${w.id}')"><div class="av" style="background:${w.color}20;color:${w.color};width:32px;height:32px">${w.initials}</div><div><div class="wo-name">${w.name}</div><div class="wo-sub">Writer</div></div></div>`).join('');
+  document.getElementById('rm').classList.add('open');
+}
+function doR(wid){
+  if(!reassIss)return;const w=gt(wid);
+  ISSUES=ISSUES.map(i=>i.id===reassIss?{...i,assigneeId:wid,status:"pending"}:i);
+  closeModal();toast("Reassigned to "+(w?.name||''));renderSO();
+}
+function closeModal(){document.getElementById('rm').classList.remove('open');}
+function renderW(){
+  const my=ISSUES.filter(i=>i.assigneeId==="w1"&&i.assigneeType==="writer");
+  document.getElementById('w-list').innerHTML=my.map(iss=>{
+    const sh=gs(iss.showId);
+    return `<div class="wp-item ${selW===iss.id?'active':''}" onclick="selW='${iss.id}';renderW()">
+      <div class="wp-ishow">${sh?.title||iss.showId} · ${iss.epId}</div>
+      <div class="wp-iscene">${iss.scene}</div>
+      <div class="wp-ibot">${SEVB(iss.severity)}${SB(iss.status)}</div>
+    </div>`;
+  }).join('')||'<div style="padding:16px;color:var(--faint);font-family:JetBrains Mono,monospace;font-size:11px">No issues assigned</div>';
+  const iss=selW?gi(selW):null;
+  if(!iss){document.getElementById('w-det').innerHTML='<div class="wp-empty"><span style="font-size:32px">◎</span><span style="font-size:13px">Select an issue</span></div>';return;}
+  const canAct=!["resolved","sent-to-producer"].includes(iss.status);
+  let thH=iss.thread.length?`<div class="thread">`+iss.thread.map(m=>`<div class="tmsg"><div class="tav" style="background:${m.color}20;color:${m.color}">${m.initials}</div><div><div class="tsender">${m.from}<span class="ttime">${m.time}</span></div><div class="ttext">${m.text}</div></div></div>`).join('')+'</div>':'';
+  document.getElementById('w-det').innerHTML=`
+    <div class="dc"><div class="dc-top"><div class="dc-scene">${iss.scene}</div><div class="dc-drop">▼${iss.dropPct}%</div></div>
+      <div style="display:flex;gap:6px;margin-bottom:12px">${SEVB(iss.severity)}${SB(iss.status)}</div>
+      <div class="dc-analysis">${iss.analysis}</div>
+    </div>
+    <div class="dc"><div class="slabel" style="margin-bottom:10px">What viewers said</div>
+      ${iss.topComments.map(c=>`<div class="cmt-row"><div class="cmt-t">"${c.t}"</div><div class="cmt-n">${c.n.toLocaleString()}</div></div>`).join('')}
+    </div>
+    ${thH?`<div class="dc"><div class="slabel" style="margin-bottom:12px">Thread</div>${thH}</div>`:''}
+    ${canAct?`<div class="dc"><div class="slabel" style="margin-bottom:10px">Add Note + Mark Resolved</div>
+      <textarea class="ni" id="wnote" placeholder="Describe your fix, what you changed, any flags for the producer..."></textarea>
+      <div style="display:flex;gap:8px"><button class="btn-lg btn-lg-ghost" onclick="wNote()">Add Note</button><button class="btn-lg btn-lg-grn" onclick="wResolve()">Mark Resolved →</button></div>
+      <div style="margin-top:10px;font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--faint);line-height:1.6">Marking resolved sends this to the Show Owner to review. Your note travels with it.</div>
+    </div>`:iss.status==="writer-resolved"?`<div style="background:var(--goldbg);border:1px solid var(--gold);border-radius:8px;padding:12px 14px;font-size:12px;color:var(--gold);font-family:'JetBrains Mono',monospace">✓ Submitted ${iss.closedAt} — waiting for Show Owner review</div>`:''}`;
+}
+function wNote(){const n=document.getElementById('wnote')?.value?.trim();if(!n||!selW)return;ISSUES=ISSUES.map(i=>i.id===selW?{...i,thread:[...i.thread,{from:"Maya Chen",initials:"MC",color:"#4F8EF7",time:"Just now",text:n}]}:i);toast("Note added");renderW();}
+function wResolve(){if(!selW)return;const n=document.getElementById('wnote')?.value?.trim(),now=new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});ISSUES=ISSUES.map(i=>i.id===selW?{...i,status:"writer-resolved",writerComment:n||i.writerComment,closedAt:now}:i);toast("Marked resolved — Show Owner will review");renderW();}
+function renderP(){
+  const my=ISSUES.filter(i=>i.assigneeId==="p1"&&i.assigneeType==="producer");
+  document.getElementById('p-list').innerHTML=my.map(iss=>{
+    const sh=gs(iss.showId);
+    return `<div class="wp-item ${selP===iss.id?'active':''}" onclick="selP='${iss.id}';renderP()">
+      <div class="wp-ishow">${sh?.title||iss.showId}</div>
+      <div class="wp-iscene">${iss.scene}</div>
+      <div class="wp-ibot">${SEVB(iss.severity)}${SB(iss.status)}</div>
+    </div>`;
+  }).join('')||'<div style="padding:16px;color:var(--faint);font-family:JetBrains Mono,monospace;font-size:11px">No issues assigned yet</div>';
+  const iss=selP?gi(selP):null;
+  if(!iss){document.getElementById('p-det').innerHTML='<div class="wp-empty"><span style="font-size:32px">◎</span><span style="font-size:13px">Select an issue</span></div>';return;}
+  let thH=iss.thread.length?`<div class="thread">`+iss.thread.map(m=>`<div class="tmsg"><div class="tav" style="background:${m.color}20;color:${m.color}">${m.initials}</div><div><div class="tsender">${m.from}<span class="ttime">${m.time}</span></div><div class="ttext">${m.text}</div></div></div>`).join('')+'</div>':'';
+  document.getElementById('p-det').innerHTML=`
+    <div class="dc"><div class="dc-top"><div class="dc-scene">${iss.scene}</div><div class="dc-drop">▼${iss.dropPct}%</div></div>
+      <div style="display:flex;gap:6px;margin-bottom:12px">${SEVB(iss.severity)}${SB(iss.status)}</div>
+      <div class="dc-analysis">${iss.analysis}</div>
+    </div>
+    ${iss.writerComment?`<div class="dc"><div class="ctx-lbl">Writer's Note (handoff context)</div><div class="ctx-box">${iss.writerComment}</div></div>`:''}
+    <div class="dc"><div class="slabel" style="margin-bottom:10px">What viewers said</div>
+      ${iss.topComments.map(c=>`<div class="cmt-row"><div class="cmt-t">"${c.t}"</div><div class="cmt-n">${c.n.toLocaleString()}</div></div>`).join('')}
+    </div>
+    ${thH?`<div class="dc"><div class="slabel" style="margin-bottom:12px">Full Thread</div>${thH}</div>`:''}
+    ${iss.status!=="resolved"?`<div class="dc"><div class="slabel" style="margin-bottom:10px">Production Note + Final Resolve</div>
+      <textarea class="ni" id="pnote" placeholder="Describe what was changed — audio mix, score levels, sound effects..."></textarea>
+      <button class="btn-lg btn-lg-teal" onclick="pResolve()">Mark Resolved — Final ✓</button>
+      <div style="margin-top:10px;font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--faint);line-height:1.6">Final step — resolved date sent to Databricks to track retention change.</div>
+    </div>`:`<div style="background:var(--greenbg);border:1px solid var(--green);border-radius:8px;padding:12px 14px;font-size:12px;color:var(--green);font-family:'JetBrains Mono',monospace">✓ Final resolution logged ${iss.closedAt} — tracked in Databricks</div>`}`;
+}
+function pResolve(){if(!selP)return;const now=new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});ISSUES=ISSUES.map(i=>i.id===selP?{...i,status:"resolved",closedAt:now}:i);toast("Issue resolved — captured for retention tracking");renderP();renderExec();}
+renderExec();renderSO();
+</script>
+</body>
+</html>
