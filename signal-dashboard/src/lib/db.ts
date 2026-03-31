@@ -1,31 +1,17 @@
-import mysql from "mysql2/promise";
-import fs from "fs";
+import Database from "better-sqlite3";
+import path from "path";
 
-let pool: mysql.Pool | null = null;
+let db: Database.Database | null = null;
 
-export function getPool(): mysql.Pool {
-  if (!pool) {
-    const sslCa = process.env.MYSQL_SSL_CA;
-    pool = mysql.createPool({
-      host: process.env.MYSQL_HOST,
-      port: Number(process.env.MYSQL_PORT) || 3306,
-      database: process.env.MYSQL_DATABASE,
-      user: process.env.MYSQL_USER,
-      password: process.env.MYSQL_PASSWORD,
-      ssl: sslCa ? { ca: fs.readFileSync(sslCa) } : undefined,
-      waitForConnections: true,
-      connectionLimit: 5,
-      connectTimeout: 10000,
-    });
+function getDb(): Database.Database {
+  if (!db) {
+    const dbPath = process.env.DATABASE_PATH
+      ? path.resolve(process.cwd(), process.env.DATABASE_PATH)
+      : path.resolve(process.cwd(), "dev.db");
+    db = new Database(dbPath);
+    db.pragma("journal_mode = WAL");
   }
-  return pool;
-}
-
-export function resetPool() {
-  if (pool) {
-    pool.end().catch(() => {});
-    pool = null;
-  }
+  return db;
 }
 
 export async function query<T = Record<string, unknown>>(
@@ -33,14 +19,11 @@ export async function query<T = Record<string, unknown>>(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   params?: any[]
 ): Promise<T[]> {
-  const p = getPool();
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const [rows] = await p.execute(sql, (params ?? []) as any);
-    return rows as T[];
-  } catch (err) {
-    // Reset pool on connection errors so next request gets fresh connections
-    resetPool();
-    throw err;
+  const stmt = getDb().prepare(sql);
+  const verb = sql.trimStart().slice(0, 6).toUpperCase();
+  if (verb === "SELECT") {
+    return stmt.all(...(params ?? [])) as T[];
   }
+  stmt.run(...(params ?? []));
+  return [];
 }

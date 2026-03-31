@@ -6,7 +6,7 @@ export async function GET() {
   const rows = await query<Record<string, unknown>>(`
     SELECT
       s.show_id   AS id,
-      UPPER(LEFT(s.show_id, 3)) AS code,
+      UPPER(SUBSTR(s.show_id, 1, 3)) AS code,
       s.title,
       s.type,
       s.language  AS lang,

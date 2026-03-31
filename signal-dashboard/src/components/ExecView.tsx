@@ -128,18 +128,18 @@ function QuadrantChart({ shows, onShowClick, onHover }: {
 
   return (
     <svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ display: "block", overflow: "visible" }}>
-      <rect x={P} y={P} width={mx - P} height={my - P} fill="rgba(46,204,143,0.04)" rx="3" />
-      <rect x={mx} y={P} width={W - P - mx} height={my - P} fill="rgba(245,158,11,0.04)" rx="3" />
-      <rect x={P} y={my} width={mx - P} height={H - P - my} fill="rgba(79,142,247,0.04)" rx="3" />
-      <rect x={mx} y={my} width={W - P - mx} height={H - P - my} fill="rgba(255,69,96,0.06)" rx="3" />
+      <rect x={P} y={P} width={mx - P} height={my - P} fill="rgba(245,158,11,0.04)" rx="3" />
+      <rect x={mx} y={P} width={W - P - mx} height={my - P} fill="rgba(255,69,96,0.06)" rx="3" />
+      <rect x={P} y={my} width={mx - P} height={H - P - my} fill="rgba(46,204,143,0.04)" rx="3" />
+      <rect x={mx} y={my} width={W - P - mx} height={H - P - my} fill="rgba(79,142,247,0.04)" rx="3" />
       <line x1={mx} y1={P} x2={mx} y2={H - P} stroke="#2E3850" strokeWidth="1.5" strokeDasharray="4 3" />
       <line x1={P} y1={my} x2={W - P} y2={my} stroke="#2E3850" strokeWidth="1.5" strokeDasharray="4 3" />
       <line x1={P} y1={H - P} x2={W - P} y2={H - P} stroke="#2E3850" strokeWidth="1" />
       <line x1={P} y1={P} x2={P} y2={H - P} stroke="#2E3850" strokeWidth="1" />
-      <text x={P + 8} y={P + 13} fill="rgba(46,204,143,0.5)" fontSize="8" fontFamily="JetBrains Mono" letterSpacing="1">HEALTHY</text>
-      <text x={mx + 8} y={P + 13} fill="rgba(245,158,11,0.5)" fontSize="8" fontFamily="JetBrains Mono" letterSpacing="1">ON TRACK</text>
-      <text x={P + 8} y={H - P - 7} fill="rgba(79,142,247,0.5)" fontSize="8" fontFamily="JetBrains Mono" letterSpacing="1">PROCESS GAP</text>
-      <text x={mx + 8} y={H - P - 7} fill="rgba(255,69,96,0.6)" fontSize="8" fontFamily="JetBrains Mono" letterSpacing="1">CRISIS ZONE</text>
+      <text x={P + 8} y={P + 13} fill="rgba(245,158,11,0.5)" fontSize="8" fontFamily="JetBrains Mono" letterSpacing="1">ON TRACK</text>
+      <text x={mx + 8} y={P + 13} fill="rgba(255,69,96,0.6)" fontSize="8" fontFamily="JetBrains Mono" letterSpacing="1">CRISIS ZONE</text>
+      <text x={P + 8} y={H - P - 7} fill="rgba(46,204,143,0.5)" fontSize="8" fontFamily="JetBrains Mono" letterSpacing="1">HEALTHY</text>
+      <text x={mx + 8} y={H - P - 7} fill="rgba(79,142,247,0.5)" fontSize="8" fontFamily="JetBrains Mono" letterSpacing="1">PROCESS GAP</text>
       <text x={W / 2} y={H - 5} fill="#3A4268" fontSize="9" fontFamily="JetBrains Mono" textAnchor="middle" letterSpacing="1">PENDING ISSUES →</text>
       <text x="11" y={H / 2} fill="#3A4268" fontSize="9" fontFamily="JetBrains Mono" textAnchor="middle" letterSpacing="1" transform={`rotate(-90,11,${H / 2})`}>EPISODES WITH DROPS →</text>
       {shows.map((sh) => {

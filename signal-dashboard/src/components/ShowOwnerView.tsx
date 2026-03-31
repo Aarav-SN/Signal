@@ -33,12 +33,13 @@ export function ShowOwnerView({ data, initialShowId, currentUserEmail }: Props) 
   const handlePushProducer = async (issueId: string, note?: string) => {
     const iss = issues.find((i) => i.id === issueId); if (!iss) return;
     const producer = team.find((t) => t.role === "producer" && t.shows.includes(iss.showId));
-    await data.updateIssue(issueId, { status: "sent-to-producer", assigneeEmail: producer?.email, assigneeType: "producer" });
-    await data.addActivity({ issueId, authorEmail: me?.email || "", authorRole: "show-owner", activityType: "status_change", oldStatus: iss.status, newStatus: "sent-to-producer", message: `Sent to producer ${producer?.name || ""}` });
+    if (!producer) { showToast("No producer assigned to this show"); return; }
+    await data.updateIssue(issueId, { status: "sent-to-producer", assigneeEmail: producer.email, assigneeType: "producer" });
+    await data.addActivity({ issueId, authorEmail: me?.email || "", authorRole: "show-owner", activityType: "status_change", oldStatus: iss.status, newStatus: "sent-to-producer", message: `Sent to producer ${producer.name}` });
     if (note?.trim()) {
       await data.addActivity({ issueId, authorEmail: me?.email || "", authorRole: "show-owner", activityType: "comment", message: note.trim() });
     }
-    showToast(`Sent to producer — ${producer?.name || ""}`);
+    showToast(`Sent to producer — ${producer.name}`);
   };
 
   const handleMarkDone = async (issueId: string, note?: string) => {
@@ -236,13 +237,13 @@ function RetentionChart({ eps, selEp, epsWithIssues, onEpClick }: {
         {eps.map((p, i) => {
           const x = cx(i), y = cy(p.r), isSel = selEp === p.epId, hasIss = epsWithIssues.has(p.epId);
           return (
-            <g key={p.epId}>
+            <g key={p.epId} style={{ cursor: "pointer" }} onClick={() => onEpClick(p.epId)}>
               <text x={x} y={H - 4} textAnchor="middle" fill="#3A4268" fontSize="9" fontFamily="JetBrains Mono">{p.ep}</text>
               {p.drop ? (
-                <g style={{ cursor: hasIss ? "pointer" : "default" }} onClick={() => hasIss && onEpClick(p.epId)}>
+                <>
                   <circle cx={x} cy={y} r={isSel ? 9 : 7} fill={isSel ? "var(--red)" : "rgba(255,69,96,0.12)"} stroke="var(--red)" strokeWidth={isSel ? 2 : 1.5} />
                   <text x={x} y={y - 13} textAnchor="middle" fill="var(--red)" fontSize="9" fontFamily="JetBrains Mono" fontWeight="600">▲{p.r}%</text>
-                </g>
+                </>
               ) : (
                 <circle cx={x} cy={y} r="4" fill={isSel ? "var(--gold)" : "#D4A843"} stroke="#060810" strokeWidth={isSel ? 2 : 1.5} />
               )}

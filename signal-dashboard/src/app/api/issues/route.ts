@@ -107,10 +107,10 @@ export async function PATCH(req: NextRequest) {
       updates.push("status = ?");
       params.push(status);
       if (status === "writer-resolved") {
-        updates.push("writer_closed_at = NOW()");
+        updates.push("writer_closed_at = CURRENT_TIMESTAMP");
       }
       if (status === "resolved") {
-        updates.push("final_closed_at = NOW()");
+        updates.push("final_closed_at = CURRENT_TIMESTAMP");
       }
       if (status === "in-progress") {
         updates.push("writer_closed_at = NULL");
